@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>死亡记录器 UI 预览</title>
+  <style>
+    :root {
+      --gold: #f5c76a;
+      --blue: #6ea8ff;
+      --panel: rgba(22, 27, 38, .97);
+      --line: rgba(255,255,255,.13);
+      --muted: #9da8ba;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #eef2f8;
+      font: 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #10141d;
+    }
+    button, select { font: inherit; }
+    .app {
+      width: min(1180px, 100vw);
+      min-height: 720px;
+      margin: 0 auto;
+      padding: 18px;
+      background:
+        radial-gradient(circle at 67% 30%, rgba(84, 125, 160, .34), transparent 28%),
+        linear-gradient(135deg, #213449 0%, #14202d 47%, #0c111a 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 14px;
+      color: var(--muted);
+    }
+    .brand { color: var(--gold); font-weight: 700; letter-spacing: .04em; }
+    .hint { font-size: 12px; }
+    .world {
+      height: 620px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      position: relative;
+      background:
+        linear-gradient(155deg, transparent 0 38%, rgba(76, 118, 83, .36) 38% 55%, transparent 55%),
+        radial-gradient(ellipse at 30% 72%, rgba(104, 139, 73, .55), transparent 33%),
+        radial-gradient(ellipse at 77% 66%, rgba(122, 91, 61, .52), transparent 25%),
+        #273b49;
+      box-shadow: inset 0 0 80px rgba(0,0,0,.36);
+    }
+    .terrain-line {
+      position: absolute;
+      height: 1px;
+      background: rgba(205, 183, 135, .3);
+      transform: rotate(-18deg);
+    }
+    .terrain-line.one { width: 520px; left: 80px; top: 220px; }
+    .terrain-line.two { width: 420px; right: 80px; top: 360px; transform: rotate(12deg); }
+    .player {
+      position: absolute;
+      left: 45%;
+      top: 55%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #62c5ff;
+      box-shadow: 0 0 0 5px rgba(98,197,255,.18), 0 0 20px #62c5ff;
+    }
+    .player::after {
+      content: "你";
+      position: absolute;
+      top: 22px;
+      left: -2px;
+      color: #bde8ff;
+      font-size: 12px;
+    }
+    .enemy {
+      position: absolute;
+      left: 60%;
+      top: 40%;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #d84b4b;
+      box-shadow: 0 0 0 6px rgba(216,75,75,.18), 0 0 24px rgba(216,75,75,.75);
+    }
+    .skull {
+      position: absolute;
+      top: -34px;
+      left: -4px;
+      width: 30px;
+      height: 25px;
+      border: 1px solid #f5c76a;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: #f5c76a;
+      background: rgba(25, 16, 10, .9);
+      font-size: 17px;
+    }
+    .enemy-name {
+      position: absolute;
+      top: 30px;
+      left: -45px;
+      width: 110px;
+      text-align: center;
+      color: #ffc1c1;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .minimap {
+      position: absolute;
+      top: 26px;
+      right: 25px;
+      width: 142px;
+      height: 142px;
+      border: 5px solid #6c7484;
+      border-radius: 50%;
+      overflow: visible;
+      background:
+        radial-gradient(circle at 40% 40%, #4e6d55 0 12%, transparent 13%),
+        linear-gradient(35deg, #334b58 0 47%, #6b654a 48% 60%, #334b58 61%);
+      box-shadow: 0 4px 18px rgba(0,0,0,.5);
+    }
+    .minimap::after {
+      content: "战场：灰谷边境";
+      position: absolute;
+      left: 8px;
+      bottom: -25px;
+      color: #dbe4f3;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .map-button {
+      position: absolute;
+      left: -16px;
+      bottom: 3px;
+      width: 34px;
+      height: 34px;
+      border: 2px solid #e7c56e;
+      border-radius: 50%;
+      color: #ffe28c;
+      background: #201810;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(245,199,106,.55);
+      font-size: 17px;
+    }
+    .map-button:hover { transform: scale(1.08); }
+    .status {
+      position: absolute;
+      left: 24px;
+      bottom: 22px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(11, 16, 24, .72);
+      color: #d9e3f2;
+    }
+    .status strong { color: var(--gold); }
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(0,0,0,.56);
+      z-index: 5;
+    }
+    .modal.show { display: grid; }
+    .panel {
+      width: min(760px, 100%);
+      max-height: min(620px, 90vh);
+      overflow: auto;
+      padding: 22px;
+      border: 1px solid #53627a;
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 14px 50px rgba(0,0,0,.65);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+    h2 { margin: 0; color: var(--gold); font-size: 20px; }
+    .close {
+      border: 0;
+      color: #b9c3d2;
+      background: transparent;
+      cursor: pointer;
+      font-size: 22px;
+    }
+    .setting {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 16px 0;
+      border-top: 1px solid var(--line);
+    }
+    .section-title {
+      margin-top: 14px;
+      padding: 8px 0;
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+    }
+    .setting small { display: block; color: var(--muted); margin-top: 3px; }
+    select {
+      width: 220px;
+      color: #eef2f8;
+      border: 1px solid #596a84;
+      border-radius: 4px;
+      padding: 7px 10px;
+      background: #202b3b;
+    }
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex: 0 0 auto;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: #4a5362;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: white;
+      transition: .15s;
+    }
+    input:checked + .slider { background: #3987c4; }
+    input:checked + .slider::before { transform: translateX(20px); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab, .action {
+      border: 1px solid #596a84;
+      border-radius: 4px;
+      padding: 7px 14px;
+      color: #dbe6f5;
+      background: #202b3b;
+      cursor: pointer;
+    }
+    .tab.active, .action:hover { color: #1b2532; background: var(--gold); }
+    .record {
+      padding: 13px 0;
+      border-top: 1px solid var(--line);
+    }
+    .record-title { color: #e6edf7; }
+    .record-title b { color: var(--gold); font-weight: 600; }
+    .record-meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .revenge { color: #7de6a3; font-weight: 700; }
+    .assist { color: #c9d7ea; margin-top: 5px; }
+    .person-row {
+      width: 100%;
+      padding: 11px 0;
+      color: #e6edf7;
+      text-align: left;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: transparent;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 2fr 1.25fr .95fr .8fr .7fr .8fr;
+      gap: 8px;
+    }
+    .person-row:hover { color: var(--gold); }
+    .person-detail {
+      padding: 6px 0 10px 16px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px dashed rgba(255,255,255,.1);
+    }
+    .person-head {
+      display: grid;
+      grid-template-columns: 2fr 1.25fr .95fr .8fr .7fr .8fr;
+      gap: 8px;
+      padding: 0 0 8px;
+      color: var(--gold);
+      font-size: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .person-head button {
+      padding: 0;
+      color: inherit;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+    .legend {
+      position: absolute;
+      right: 26px;
+      bottom: 22px;
+      color: #c8d2df;
+      font-size: 12px;
+      text-align: right;
+    }
+    @media (max-width: 700px) {
+      .world { height: 560px; }
+      .setting { align-items: flex-start; }
+      .setting select { width: 150px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="brand">WoW Forever · 死亡记录器 UI 预览</div>
+      <div class="hint">小地图按钮：左键设置 / 右键记录</div>
+    </div>
+    <section class="world">
+      <div class="terrain-line one"></div>
+      <div class="terrain-line two"></div>
+      <div class="player"></div>
+      <div class="enemy">
+        <div class="skull">☠</div>
+        <div class="enemy-name">仇敌战士 · 60</div>
+      </div>
+      <div class="minimap">
+        <button class="map-button" id="mapButton" title="左键设置，右键记录">☠</button>
+      </div>
+      <div class="status">当前分类：<strong>战场</strong>　历史击杀者姓名板已标记</div>
+      <div class="legend">骷髅图标 = 以前击杀过你的玩家<br>同一目标 60 秒内只提醒一次</div>
+    </section>
+  </main>
+
+  <div class="modal" id="settingsModal">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>死亡记录器</h2>
+        <button class="close" data-close="settingsModal">×</button>
+      </div>
+      <div class="section-title">姓名板提醒</div>
+      <div class="setting">
+        <div>
+          <strong>姓名板提醒总开关</strong>
+          <small>再次遇到历史目标时显示骷髅标记并提醒一次。</small>
+        </div>
+        <label class="switch">
+          <input id="alertEnabled" type="checkbox" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting">
+        <div>
+          <strong>姓名板提醒对象</strong>
+          <small>战场推荐只提醒真正击杀者，避免多人场景刷屏。</small>
+        </div>
+        <select id="mode">
+          <option value="killer">仅击杀者</option>
+          <option value="all">击杀者和参与者</option>
+        </select>
+      </div>
+      <div class="setting">
+        <div>
+          <strong>显示复仇状态</strong>
+          <small>显示目标击杀/助攻次数，以及你是否已经复仇。</small>
+        </div>
+        <label class="switch">
+          <input id="alertRevengeEnabled" type="checkbox" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="section-title">死亡记录</div>
+      <div class="setting">
+        <div>
+          <strong>战场记录：助攻</strong>
+          <small>默认关闭；开启后战场最多保存 5 名助攻，野外也最多显示 5 名。</small>
+        </div>
+        <label class="switch">
+          <input id="recordBattlegroundAssists" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="recordsModal">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>死亡记录</h2>
+        <button class="close" data-close="recordsModal">×</button>
+      </div>
+      <div class="tabs">
+        <button class="tab" data-category="battleground">战场</button>
+        <button class="tab" data-category="outdoor">野外</button>
+        <button class="tab active" data-view="people">击杀统计</button>
+      </div>
+      <div id="recordList"></div>
+    </section>
+  </div>
+
+  <script>
+    const records = [
+      { type: "battleground", time: "2026-12-11 09:42", zone: "灰谷边境", subzone: "石爪峰入口", killer: { name: "苍穹之怒霜火断魂者", cls: "战士", level: 60, kills: 1 }, player: 60, assists: [{ name: "暗影猎手", cls: "猎人", level: 60, kills: 0 }, { name: "血色回响", cls: "牧师", level: 60, kills: 0 }, { name: "寒光", cls: "法师", level: 60, kills: 0 }, { name: "赤潮", cls: "盗贼", level: 60, kills: 0 }, { name: "远岸", cls: "猎人", level: 59, kills: 0 }, { name: "第六人", cls: "战士", level: 60, kills: 0 }] },
+      { type: "battleground", time: "2026-12-10 21:18", zone: "灰谷边境", subzone: "战歌峡谷", killer: { name: "苍穹之怒霜火断魂者", cls: "战士", level: 60, kills: 1 }, player: 59, assists: [{ name: "暗影猎手", cls: "猎人", level: 60, kills: 0 }] },
+      { type: "outdoor", time: "2026-12-10 18:06", zone: "荆棘谷", subzone: "藏宝海湾", killer: { name: "夜刃", cls: "盗贼", level: 48, kills: 2 }, player: 47, assists: [{ name: "荆棘之影", cls: "术士", level: 48, kills: 0 }] },
+      { type: "outdoor", time: "2026-12-09 12:31", zone: "湿地", subzone: "米奈希尔港", killer: { name: "霜火", cls: "法师", level: 37, kills: 0 }, player: 37, assists: [{ name: "沼泽猎手", cls: "猎人", level: 37, kills: 0 }, { name: "铁潮", cls: "战士", level: 36, kills: 0 }] }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const typeLabel = (type) => type === "battleground" ? "战场" : "野外";
+    const displayName = (name) => {
+      const characters = Array.from(name);
+      return characters.length > 12 ? characters.slice(0, 12).join("") + "…" : name;
+    };
+    let activeType = "all";
+    let activeView = "people";
+    let expandedName = null;
+    let sortKey = "time";
+    let sortAscending = false;
+
+    function visibleRecords() {
+      return activeType === "all" ? records : records.filter((r) => r.type === activeType);
+    }
+
+    function visibleAssists(record) {
+      return record.assists.slice(0, 5);
+    }
+
+    function groupPeople() {
+      const groups = new Map();
+      visibleRecords().forEach((record) => {
+        const add = (person, role) => {
+          if (!groups.has(person.name)) {
+            groups.set(person.name, { ...person, killerCount: 0, assistCount: 0, entries: [] });
+          }
+          const group = groups.get(person.name);
+          role === "killer" ? group.killerCount++ : group.assistCount++;
+          group.kills = Math.max(group.kills || 0, person.kills || 0);
+          group.entries.push({ record, role });
+          group.latestTime = !group.latestTime || record.time > group.latestTime ? record.time : group.latestTime;
+        };
+        add(record.killer, "killer");
+        visibleAssists(record).forEach((assist) => add(assist, "assist"));
+      });
+      return [...groups.values()].sort((a, b) => {
+        const getValue = (group) => {
+          if (sortKey === "deaths") return group.killerCount;
+          if (sortKey === "revenge") return group.kills > 0 ? 1 : 0;
+          if (sortKey === "revengeCount") return group.kills || 0;
+          return group.latestTime;
+        };
+        const aValue = getValue(a);
+        const bValue = getValue(b);
+        if (aValue === bValue) return a.name.localeCompare(b.name);
+        return sortAscending ? (aValue < bValue ? -1 : 1) : (aValue > bValue ? -1 : 1);
+      });
+    }
+
+    function renderPeople() {
+      const groups = groupPeople();
+      const arrow = (key) => sortKey === key ? (sortAscending ? " ▲" : " ▼") : "";
+      $("recordList").innerHTML = `
+        <div class="person-head">
+          <div>人名</div>
+          <button data-sort="time">最近时间${arrow("time")}</button>
+          <button data-sort="deaths">击杀我次数${arrow("deaths")}</button>
+          <div>助攻次数</div>
+          <button data-sort="revenge">复仇${arrow("revenge")}</button>
+          <button data-sort="revengeCount">复仇次数${arrow("revengeCount")}</button>
+        </div>
+        ${groups.length ? groups.map((group) => `
+          <button class="person-row" data-person="${group.name}">
+            <span><strong>${displayName(group.name)}（${group.cls}，${group.level}级）</strong></span>
+            <span>${group.latestTime}</span>
+            <span>${group.killerCount}</span>
+            <span>${group.assistCount}</span>
+            <span class="revenge">${group.kills ? "✓" : "—"}</span>
+            <span>${group.kills || 0}</span>
+          </button>
+          ${expandedName === group.name ? group.entries.map(({ record, role }) => `
+            <div class="person-detail">
+              ${role === "killer" ? "击杀者" : "助攻"} · ${record.time} · ${typeLabel(record.type)} · ${record.zone}（${record.subzone}）
+              · 同场击杀者：${displayName(record.killer.name)}
+              · 助攻：${visibleAssists(record).length ? visibleAssists(record).map((a) => displayName(a.name)).join("、") : "无"}
+            </div>
+          `).join("") : ""}
+        `).join("") : '<div class="empty">暂无记录</div>'}
+      `;
+      document.querySelectorAll("[data-sort]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (sortKey === button.dataset.sort) {
+            sortAscending = !sortAscending;
+          } else {
+            sortKey = button.dataset.sort;
+            sortAscending = false;
+          }
+          renderPeople();
+        });
+      });
+      document.querySelectorAll("[data-person]").forEach((row) => {
+        row.addEventListener("click", () => {
+          expandedName = expandedName === row.dataset.person ? null : row.dataset.person;
+          renderPeople();
+        });
+      });
+    }
+
+    function renderDetails() {
+      const visible = visibleRecords();
+      $("recordList").innerHTML = visible.length ? visible.map((r) => `
+        <article class="record">
+          <div class="record-title"><b>${typeLabel(r.type)}</b> · ${r.time} · ${r.zone}（${r.subzone}）</div>
+          <div class="record-meta">你 ${r.player} 级　|　击杀者：${displayName(r.killer.name)} ×1（${r.killer.cls}，${r.killer.level}级）${r.killer.kills ? `　<span class="revenge">复仇✓ · 我击杀 ${r.killer.kills} 次</span>` : ""}</div>
+          <div class="assist">${visibleAssists(r).length ? `助攻：${visibleAssists(r).map((a) => `${displayName(a.name)}（${a.cls}，${a.level}级）`).join("、")}` : "助攻：无"}</div>
+        </article>
+      `).join("") : '<div class="empty">暂无记录</div>';
+    }
+
+    function renderCurrent() {
+      activeView === "people" ? renderPeople() : renderDetails();
+    }
+
+    $("mapButton").addEventListener("click", () => $("settingsModal").classList.add("show"));
+    $("mapButton").addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      $("recordsModal").classList.add("show");
+      renderCurrent();
+    });
+
+    document.querySelectorAll("[data-close]").forEach((button) => {
+      button.addEventListener("click", () => $(button.dataset.close).classList.remove("show"));
+    });
+    document.querySelectorAll(".modal").forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) modal.classList.remove("show");
+      });
+    });
+    document.querySelectorAll("[data-category]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll("[data-category], [data-view]").forEach((item) => item.classList.remove("active"));
+        tab.classList.add("active");
+        activeType = tab.dataset.category;
+        activeView = "records";
+        expandedName = null;
+        renderCurrent();
+      });
+    });
+    document.querySelectorAll("[data-view]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll("[data-category], [data-view]").forEach((item) => item.classList.remove("active"));
+        tab.classList.add("active");
+        activeView = tab.dataset.view;
+        activeType = "all";
+        expandedName = null;
+        renderCurrent();
+      });
+    });
+    renderCurrent();
+  </script>
+</body>
+</html>
